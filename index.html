@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>顧客ターゲティング優先度マップ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff;
+    --panel:#ffffff;
+    --panel-alt:#f3f6f8;
+    --border:#d7dfe5;
+    --border-soft:#e6ebef;
+    --text:#182430;
+    --text-dim:#5c6b78;
+    --text-faint:#8b98a3;
+    --cyan:#0b8a96;
+    --cyan-soft:#e3f4f5;
+    --cyan-mid:#bfe6e9;
+    --amber:#c97a0a;
+    --amber-soft:#fbeed9;
+    --danger:#c0392b;
+    --mute-bg:#f4f5f6;
+    --mute-border:#e2e5e8;
+    --font-display:'Zen Kaku Gothic New', sans-serif;
+    --font-body:'Noto Sans JP', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% -10%, rgba(11,138,150,0.05), transparent 40%),
+      radial-gradient(circle at 100% 0%, rgba(201,122,10,0.05), transparent 35%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    min-height:100vh;
+    padding:36px 20px 80px;
+  }
+  .wrap{max-width:880px;margin:0 auto;}
+
+  /* ---------- header ---------- */
+  .header{
+    position:relative;
+    border:1px solid var(--border);
+    background:linear-gradient(160deg, var(--panel-alt), var(--panel));
+    padding:34px 36px 28px;
+    margin-bottom:24px;
+    overflow:hidden;
+    box-shadow:0 1px 3px rgba(24,36,48,0.04);
+  }
+  .header::before{
+    content:"";
+    position:absolute; top:0; right:0;
+    width:120px; height:120px;
+    background:
+      repeating-linear-gradient(90deg, rgba(11,138,150,0.16) 0 1px, transparent 1px 14px),
+      repeating-linear-gradient(0deg, rgba(11,138,150,0.16) 0 1px, transparent 1px 14px);
+    -webkit-mask-image: radial-gradient(circle at 100% 0%, black 0%, transparent 70%);
+    mask-image: radial-gradient(circle at 100% 0%, black 0%, transparent 70%);
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:0.22em;
+    color:var(--cyan);
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:14px;
+  }
+  .eyebrow::before{content:"";width:7px;height:7px;background:var(--cyan);border-radius:50%;}
+  .header h1{
+    font-family:var(--font-display);
+    font-weight:900;
+    font-size:clamp(22px,3.2vw,30px);
+    margin:0 0 8px;
+  }
+  .header p{
+    color:var(--text-dim);
+    font-size:13.5px;
+    max-width:620px;
+    line-height:1.75;
+    margin:0;
+  }
+  .formula-note{
+    margin-top:16px;
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    color:var(--text-faint);
+    letter-spacing:0.02em;
+    padding-top:14px;
+    border-top:1px dashed var(--border);
+  }
+  .formula-note b{color:var(--text-dim);}
+
+  /* ---------- controls ---------- */
+  .controls{
+    border:1px solid var(--border);
+    background:var(--panel);
+    padding:20px 24px;
+    margin-bottom:22px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    flex-wrap:wrap;
+    box-shadow:0 1px 3px rgba(24,36,48,0.04);
+  }
+  .threshold-block{flex:1; min-width:260px;}
+  .threshold-label{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-size:12px; color:var(--text-dim); margin-bottom:10px;
+  }
+  .threshold-label b{
+    font-family:var(--font-mono);
+    color:var(--cyan);
+    font-size:15px;
+  }
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:4px;
+    background:linear-gradient(to right, var(--cyan), var(--cyan-mid) 0%, var(--mute-border) 0%);
+    border-radius:2px; outline:none; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--cyan); border:2px solid #fff; box-shadow:0 0 0 1px var(--cyan);
+    cursor:pointer;
+  }
+  .stat-row{display:flex; gap:26px;}
+  .stat{font-family:var(--font-mono); text-align:right;}
+  .stat .num{font-size:19px; font-weight:700; color:var(--text);}
+  .stat.priority .num{color:var(--cyan);}
+  .stat .lbl{display:block; font-size:9.5px; color:var(--text-faint); letter-spacing:0.08em; margin-top:2px;}
+
+  .btns{display:flex;gap:10px;}
+  button{font-family:var(--font-body); cursor:pointer; border-radius:2px;}
+  .btn{
+    background:#ffffff; border:1px solid var(--border); color:var(--text-dim);
+    padding:10px 16px; font-size:12.5px; letter-spacing:0.03em;
+    transition:border-color .15s, color .15s, background .15s;
+    white-space:nowrap;
+  }
+  .btn:hover{border-color:var(--text-faint); color:var(--text);}
+  .btn-primary{
+    background:var(--cyan); border:1px solid var(--cyan); color:#fff; font-weight:700;
+  }
+  .btn-primary:hover{background:#0a747e;}
+  .btn-outline{
+    background:#ffffff; border:1px solid var(--cyan); color:var(--cyan); font-weight:700;
+  }
+  .btn-outline:hover{background:var(--cyan-soft);}
+
+  /* ---------- ladder ---------- */
+  .ladder{display:flex; flex-direction:column;}
+  .card{
+    position:relative;
+    border:1px solid var(--border);
+    background:var(--panel);
+    padding:18px 20px;
+    margin-bottom:10px;
+    display:flex;
+    gap:18px;
+    align-items:center;
+    box-shadow:0 1px 2px rgba(24,36,48,0.03);
+  }
+  .card.priority{border-left:3px solid var(--cyan);}
+  .card.watch{border-left:3px solid var(--mute-border); background:var(--mute-bg);}
+  .card.watch .name{color:var(--text-dim);}
+  .card.watch .desc{color:var(--text-faint);}
+
+  .rank{
+    font-family:var(--font-mono); font-size:11px; color:var(--text-faint);
+    width:22px; flex-shrink:0; text-align:center;
+  }
+  .card-main{flex:1; min-width:0;}
+  .name-row{display:flex; align-items:center; gap:10px; margin-bottom:4px; flex-wrap:wrap;}
+  .name{font-family:var(--font-display); font-weight:700; font-size:15px; color:var(--text);}
+  .tag{
+    font-family:var(--font-mono); font-size:9.5px; letter-spacing:0.08em;
+    padding:2px 8px; border-radius:2px; font-weight:700;
+  }
+  .tag.priority{background:var(--cyan-soft); color:var(--cyan);}
+  .tag.watch{background:var(--mute-border); color:var(--text-faint);}
+  .desc{color:var(--text-dim); font-size:12px; line-height:1.6; margin-bottom:10px;}
+  .metrics{display:flex; gap:16px; flex-wrap:wrap;}
+  .metric{display:flex; align-items:center; gap:6px; font-family:var(--font-mono); font-size:10px; color:var(--text-faint);}
+  .metric .mbar{width:52px; height:5px; background:var(--border-soft); position:relative; overflow:hidden;}
+  .metric .mbar span{position:absolute; left:0; top:0; bottom:0; background:var(--text-faint);}
+  .card.priority .metric .mbar span{background:var(--cyan);}
+
+  .score-block{text-align:center; flex-shrink:0; width:64px;}
+  .score-num{font-family:var(--font-mono); font-size:22px; font-weight:700; color:var(--text);}
+  .card.priority .score-num{color:var(--cyan);}
+  .score-lbl{font-size:9px; color:var(--text-faint); letter-spacing:0.06em; margin-top:2px;}
+
+  .del-btn{
+    background:none; border:none; color:var(--text-faint);
+    font-family:var(--font-mono); font-size:10px; flex-shrink:0;
+    padding:4px; align-self:flex-start;
+  }
+  .del-btn:hover{color:var(--danger);}
+
+  .divider{
+    position:relative;
+    display:flex; align-items:center; gap:12px;
+    margin:6px 0 16px;
+  }
+  .divider .line{flex:1; height:2px; background:repeating-linear-gradient(to right, var(--amber) 0 6px, transparent 6px 11px);}
+  .divider .label{
+    font-family:var(--font-mono); font-size:10.5px; color:var(--amber);
+    letter-spacing:0.06em; white-space:nowrap;
+    background:var(--amber-soft); padding:5px 12px; border:1px solid var(--amber);
+  }
+
+  .section-label{
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.14em;
+    color:var(--text-faint); margin:0 0 10px 2px;
+  }
+
+  /* ---------- modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(18,28,36,0.45);
+    display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .overlay.active{display:flex;}
+  .modal{
+    background:#ffffff; border:1px solid var(--border);
+    width:100%; max-width:460px; padding:28px; max-height:88vh; overflow-y:auto;
+    box-shadow:0 12px 32px rgba(24,36,48,0.14);
+  }
+  .modal h2{font-family:var(--font-display); font-size:17px; margin:0 0 4px;}
+  .modal .sub{color:var(--text-faint); font-size:11px; font-family:var(--font-mono); letter-spacing:0.06em; margin-bottom:20px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-size:11.5px; color:var(--text-dim); margin-bottom:6px;}
+  .field input[type=text], .field textarea{
+    width:100%; background:#fff; border:1px solid var(--border); color:var(--text);
+    padding:10px 12px; font-family:var(--font-body); font-size:13px; resize:vertical;
+  }
+  .field input:focus, .field textarea:focus{outline:none; border-color:var(--cyan);}
+  .slider-field{margin-bottom:16px;}
+  .slider-field .slabel{display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-dim); margin-bottom:6px;}
+  .slider-field .slabel b{font-family:var(--font-mono); color:var(--cyan);}
+  .modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:22px;}
+
+  footer{
+    text-align:center; margin-top:26px; color:var(--text-faint);
+    font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.08em;
+  }
+
+  @media (max-width:600px){
+    .card{flex-wrap:wrap;}
+    .score-block{order:-1; width:auto; margin-left:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="eyebrow">CUSTOMER TARGETING</div>
+    <h1>顧客ターゲティング優先度マップ</h1>
+    <p>顧客セグメントをスコア順に並べ、優先ラインで上下に分割します。ラインより上が「優先攻略ゾーン」、下が「様子見ゾーン」です。スライダーでラインを動かして優先度を調整できます。</p>
+    <div class="formula-note"><b>総合スコア</b> = 市場ポテンシャル×0.5 + 攻略しやすさ×0.3 + 自社適合度×0.2　（各指標 1〜10）</div>
+  </div>
+
+  <div class="controls">
+    <div class="threshold-block">
+      <div class="threshold-label">
+        <span>優先ライン（このスコア以上を優先攻略）</span>
+        <b id="thresholdVal">6.5</b>
+      </div>
+      <input type="range" id="thresholdSlider" min="0" max="10" step="0.1" value="6.5">
+    </div>
+    <div class="stat-row">
+      <div class="stat priority"><span class="num" id="statPriority">0</span><span class="lbl">優先ターゲット</span></div>
+      <div class="stat"><span class="num" id="statWatch">0</span><span class="lbl">様子見</span></div>
+      <div class="stat"><span class="num" id="statTotal">0</span><span class="lbl">全セグメント</span></div>
+    </div>
+  </div>
+
+  <div class="btns" style="justify-content:flex-end; margin-bottom:16px;">
+    <button class="btn btn-outline" id="exportCsv">⇩ CSVダウンロード</button>
+    <button class="btn btn-primary" id="openAddSeg">＋ セグメントを追加</button>
+  </div>
+
+  <div id="ladderContainer"></div>
+
+  <footer>CUSTOMER TARGETING PRIORITY MAP — 社内提案用資料</footer>
+</div>
+
+<!-- Add Segment Modal -->
+<div class="overlay" id="segOverlay">
+  <div class="modal">
+    <h2>顧客セグメントを追加</h2>
+    <div class="sub">ADD CUSTOMER SEGMENT</div>
+    <div class="field">
+      <label>セグメント名</label>
+      <input type="text" id="sName" placeholder="例）車載半導体Tier1直系ファブ">
+    </div>
+    <div class="field">
+      <label>説明・特徴</label>
+      <textarea id="sDesc" rows="2" placeholder="このセグメントの特徴や状況を入力"></textarea>
+    </div>
+    <div class="slider-field">
+      <div class="slabel"><span>市場ポテンシャル</span><b id="mMarketVal">5</b></div>
+      <input type="range" id="mMarket" min="1" max="10" step="1" value="5">
+    </div>
+    <div class="slider-field">
+      <div class="slabel"><span>攻略しやすさ・確度</span><b id="mEaseVal">5</b></div>
+      <input type="range" id="mEase" min="1" max="10" step="1" value="5">
+    </div>
+    <div class="slider-field">
+      <div class="slabel"><span>自社適合度</span><b id="mFitVal">5</b></div>
+      <input type="range" id="mFit" min="1" max="10" step="1" value="5">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="cancelSeg">キャンセル</button>
+      <button class="btn btn-primary" id="saveSeg">追加する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let segments = [
+    { name:"大手ロジックファウンドリ", desc:"最先端ロジックプロセス。市場規模は最大級だが、既存サプライヤーが強固で参入障壁が高い。", market:10, ease:3, fit:6 },
+    { name:"先端パッケージング／OSAT", desc:"チップレット・2.5D/3D実装の需要拡大中。新規設備投資が活発で提案余地が大きい。", market:7, ease:7, fit:7 },
+    { name:"国内パワー半導体メーカー", desc:"SiC/IGBT向けに投資拡大中。関係構築済みで意思決定が早い。", market:6, ease:8, fit:8 },
+    { name:"メモリメーカー（NAND/DRAM）", desc:"市場規模は大きいが投資サイクルの波が大きく、タイミング依存。", market:9, ease:4, fit:6 },
+    { name:"コンパウンド半導体新興ファブ", desc:"SiC/GaNの新設ラインが増加。柔軟な意思決定で自社製品との相性も良い。", market:5, ease:8, fit:9 },
+    { name:"車載半導体Tier1直系ファブ", desc:"品質要求が厳しく認定に時間がかかるが、中長期で安定需要が見込める。", market:7, ease:5, fit:7 },
+    { name:"研究機関・大学ラボ", desc:"導入は早いが単価が小さく、量産受注にはつながりにくい。", market:3, ease:9, fit:5 },
+    { name:"レガシー8インチファブ", desc:"アナログ・ミックスシグナル向け。更新投資は限定的で優先度は低い。", market:4, ease:6, fit:4 }
+  ];
+
+  const ladderContainer = document.getElementById('ladderContainer');
+  const thresholdSlider = document.getElementById('thresholdSlider');
+  const thresholdVal = document.getElementById('thresholdVal');
+
+  function score(s){
+    return s.market*0.5 + s.ease*0.3 + s.fit*0.2;
+  }
+
+  function render(){
+    const threshold = parseFloat(thresholdSlider.value);
+    thresholdVal.textContent = threshold.toFixed(1);
+
+    const scored = segments
+      .map((s, idx) => ({...s, idx, sc: score(s)}))
+      .sort((a,b) => b.sc - a.sc);
+
+    const priorityCount = scored.filter(s => s.sc >= threshold).length;
+    document.getElementById('statPriority').textContent = priorityCount;
+    document.getElementById('statWatch').textContent = scored.length - priorityCount;
+    document.getElementById('statTotal').textContent = scored.length;
+
+    ladderContainer.innerHTML = '';
+
+    if(scored.length === 0){
+      ladderContainer.innerHTML = `<div class="section-label">セグメントが登録されていません。「＋ セグメントを追加」から登録してください。</div>`;
+      return;
+    }
+
+    let dividerInserted = false;
+    let priorityLabelShown = false;
+
+    scored.forEach((s, i) => {
+      const isPriority = s.sc >= threshold;
+
+      if(isPriority && !priorityLabelShown){
+        const lbl = document.createElement('div');
+        lbl.className = 'section-label';
+        lbl.textContent = '▲ 優先攻略ゾーン — ここから積極的にアプローチ';
+        ladderContainer.appendChild(lbl);
+        priorityLabelShown = true;
+      }
+
+      if(!isPriority && !dividerInserted){
+        const div = document.createElement('div');
+        div.className = 'divider';
+        div.innerHTML = `<div class="line"></div><div class="label">優先ライン ${threshold.toFixed(1)}</div><div class="line"></div>`;
+        ladderContainer.appendChild(div);
+        const lbl = document.createElement('div');
+        lbl.className = 'section-label';
+        lbl.textContent = '▽ 様子見ゾーン — リソースに余裕があれば着手';
+        ladderContainer.appendChild(lbl);
+        dividerInserted = true;
+      }
+
+      const card = document.createElement('div');
+      card.className = 'card ' + (isPriority ? 'priority' : 'watch');
+      card.innerHTML = `
+        <div class="rank">${i+1}</div>
+        <div class="card-main">
+          <div class="name-row">
+            <span class="name">${escapeHtml(s.name)}</span>
+            <span class="tag ${isPriority ? 'priority' : 'watch'}">${isPriority ? '優先' : '様子見'}</span>
+          </div>
+          <div class="desc">${escapeHtml(s.desc || '')}</div>
+          <div class="metrics">
+            <div class="metric">市場ポテンシャル<div class="mbar"><span style="width:${s.market*10}%"></span></div>${s.market}</div>
+            <div class="metric">攻略しやすさ<div class="mbar"><span style="width:${s.ease*10}%"></span></div>${s.ease}</div>
+            <div class="metric">自社適合度<div class="mbar"><span style="width:${s.fit*10}%"></span></div>${s.fit}</div>
+          </div>
+        </div>
+        <div class="score-block">
+          <div class="score-num">${s.sc.toFixed(1)}</div>
+          <div class="score-lbl">SCORE</div>
+        </div>
+        <button class="del-btn" data-idx="${s.idx}">削除</button>
+      `;
+      ladderContainer.appendChild(card);
+    });
+
+    if(!dividerInserted){
+      const div = document.createElement('div');
+      div.className = 'divider';
+      div.innerHTML = `<div class="line"></div><div class="label">優先ライン ${threshold.toFixed(1)}（該当セグメントなし）</div><div class="line"></div>`;
+      ladderContainer.appendChild(div);
+    }
+
+    ladderContainer.querySelectorAll('.del-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const idx = parseInt(btn.dataset.idx,10);
+        segments.splice(idx,1);
+        render();
+      });
+    });
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+  thresholdSlider.addEventListener('input', render);
+
+  // ---------- Add segment modal ----------
+  const segOverlay = document.getElementById('segOverlay');
+  const mMarket = document.getElementById('mMarket');
+  const mEase = document.getElementById('mEase');
+  const mFit = document.getElementById('mFit');
+  const mMarketVal = document.getElementById('mMarketVal');
+  const mEaseVal = document.getElementById('mEaseVal');
+  const mFitVal = document.getElementById('mFitVal');
+
+  [[mMarket,mMarketVal],[mEase,mEaseVal],[mFit,mFitVal]].forEach(([input,out])=>{
+    input.addEventListener('input', ()=>{ out.textContent = input.value; });
+  });
+
+  document.getElementById('openAddSeg').addEventListener('click', ()=>{
+    document.getElementById('sName').value = '';
+    document.getElementById('sDesc').value = '';
+    mMarket.value = 5; mEase.value = 5; mFit.value = 5;
+    mMarketVal.textContent = 5; mEaseVal.textContent = 5; mFitVal.textContent = 5;
+    segOverlay.classList.add('active');
+  });
+  document.getElementById('cancelSeg').addEventListener('click', ()=>segOverlay.classList.remove('active'));
+  segOverlay.addEventListener('click', (e)=>{ if(e.target===segOverlay) segOverlay.classList.remove('active'); });
+
+  document.getElementById('saveSeg').addEventListener('click', ()=>{
+    const name = document.getElementById('sName').value.trim();
+    const desc = document.getElementById('sDesc').value.trim();
+    if(!name){ alert('セグメント名を入力してください。'); return; }
+    segments.push({
+      name, desc,
+      market: parseInt(mMarket.value,10),
+      ease: parseInt(mEase.value,10),
+      fit: parseInt(mFit.value,10)
+    });
+    segOverlay.classList.remove('active');
+    render();
+  });
+
+  // ---------- CSV export ----------
+  function csvEscape(value){
+    const str = String(value);
+    if(/[",\n]/.test(str)){
+      return '"' + str.replace(/"/g,'""') + '"';
+    }
+    return str;
+  }
+
+  function formatDate(){
+    const d = new Date();
+    return d.getFullYear()+"."+String(d.getMonth()+1).padStart(2,'0')+"."+String(d.getDate()).padStart(2,'0');
+  }
+
+  function exportCSV(){
+    const threshold = parseFloat(thresholdSlider.value);
+    const scored = segments
+      .map(s => ({...s, sc: score(s)}))
+      .sort((a,b) => b.sc - a.sc);
+
+    const header = ['順位','セグメント名','説明・特徴','市場ポテンシャル','攻略しやすさ・確度','自社適合度','総合スコア','判定'];
+    const rows = scored.map((s, i) => [
+      i+1,
+      s.name,
+      s.desc || '',
+      s.market,
+      s.ease,
+      s.fit,
+      s.sc.toFixed(1),
+      s.sc >= threshold ? '優先ターゲット' : '様子見'
+    ]);
+    const lines = [header, ...rows].map(row => row.map(csvEscape).join(',')).join('\r\n');
+    const csvContent = '\uFEFF' + lines; // BOM付きでExcel文字化け防止
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `顧客ターゲティング優先度_${formatDate()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+  document.getElementById('exportCsv').addEventListener('click', exportCSV);
+
+  render();
+</script>
+</body>
+</html>
